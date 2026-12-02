@@ -60,7 +60,7 @@ interface Kpi { label: string; value: number; caption: string; icon: Component; 
 const kpis = computed<Kpi[]>(() => [
   { label: 'Novos processos', value: media.stats.new_processes, caption: 'Aguardando início da análise', icon: Inbox, tone: 'sky' },
   { label: 'Em análise', value: media.stats.pending, caption: 'Processos em análise técnica', icon: Search, tone: 'amber' },
-  { label: 'Autorizados', value: media.stats.approved, caption: 'Ativos aprovados', icon: BadgeCheck, tone: 'emerald' },
+  { label: 'Autorizados', value: media.stats.approved, caption: 'Ativos autorizados', icon: BadgeCheck, tone: 'emerald' },
   { label: 'Irregulares', value: media.stats.rejected, caption: 'Solicitações irregulares', icon: CircleAlert, tone: 'red' },
   { label: 'Próximos ao vencimento', value: media.stats.expiring_soon, caption: 'Vencem nos próximos 90 dias', icon: CalendarClock, tone: 'orange', to: '/vencimentos#proximos' },
   { label: 'Vencidos', value: media.stats.expired, caption: 'Autorizações já vencidas', icon: CalendarX, tone: 'rose', to: '/vencimentos#vencidos' },

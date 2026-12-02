@@ -48,3 +48,13 @@
   border-radius: 2px;
   background: rgb(245 124 0 / 0.2);
 }
+
+.map-status-icon { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .65)); }
+.map-status-icon svg { display: block; width: 100%; height: 100%; }
+.map-status-icon--selected, .map-status-icon--match { border-radius: 50%; outline: 3px solid #b42318; outline-offset: 2px; background: white; }
+.map-status-legend { max-width: min(250px, 80%); border-radius: 6px; background: white; box-shadow: 0 1px 5px #0004; color: #172033; font-size: 12px; }
+.map-status-legend summary { cursor: pointer; padding: 8px 10px; font-weight: 700; }
+.map-status-legend__list { max-height: min(48vh, 420px); overflow-y: auto; padding: 0 10px 8px; }
+.map-status-legend__item { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+.map-status-legend__icon { width: 22px; height: 22px; flex: none; }
+.map-status-legend__icon svg { display: block; width: 100%; height: 100%; }

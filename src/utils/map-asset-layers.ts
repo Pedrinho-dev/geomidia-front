@@ -1,7 +1,8 @@
 import type L from 'leaflet';
 
-import { mediaTypeColor, mediaTypeLabel } from '../domain/rules';
+import { mediaTypeColor, mediaTypeLabel, statusLabel } from '../domain/rules';
 import type { MapAssetSummary, MapCluster } from '../types';
+import { statusIconSvg } from './status-icons';
 
 type VisualAsset = Pick<MapAssetSummary,
   'latitude' | 'longitude' | 'radius_meters' | 'media_type' | 'status'
@@ -9,7 +10,7 @@ type VisualAsset = Pick<MapAssetSummary,
 
 interface VehicleLayers {
   circle: L.Circle;
-  marker: L.CircleMarker;
+  marker: L.Marker;
   visual: VisualAsset;
 }
 
@@ -46,21 +47,17 @@ function circleStyle(visual: VisualAsset) {
   };
 }
 
-function markerStyle(visual: VisualAsset) {
-  return {
-    bubblingMouseEvents: false,
-    radius: visual.searchMatch ? 11 : visual.selected ? 9 : 7,
-    color: visual.searchMatch ? '#b42318' : '#ffffff',
-    weight: visual.searchMatch ? 4 : 2,
-    fillColor: mediaTypeColor(visual.media_type),
-    fillOpacity: 1,
-  };
+function markerIcon(leaflet: typeof L, visual: VisualAsset) {
+  return leaflet.divIcon({
+    className: `map-status-icon${visual.selected ? ' map-status-icon--selected' : ''}${visual.searchMatch ? ' map-status-icon--match' : ''}`,
+    html: statusIconSvg(visual.status), iconSize: [28, 28], iconAnchor: [14, 14],
+  });
 }
 
 function tooltip(visual: VisualAsset) {
   const codes = visual.official_process_code && visual.official_process_code !== visual.process_code
     ? `${visual.official_process_code} · ${visual.process_code}` : visual.process_code;
-  return `${codes} · ${mediaTypeLabel(visual.media_type)}`;
+  return `${codes} · ${mediaTypeLabel(visual.media_type)} · ${statusLabel(visual.status)}`;
 }
 
 function circleTooltip(visual: VisualAsset) {
@@ -112,11 +109,11 @@ export function createMapAssetLayerRenderer({ leaflet, layer, onAssetClick, onCl
           .bindTooltip(circleTooltip(next))
           .addTo(layer);
         circle.bringToBack();
-        const marker = leaflet.circleMarker(latLng, markerStyle(next))
+        const marker = leaflet.marker(latLng, { icon: markerIcon(leaflet, next), title: 'Veículo de comunicação', keyboard: true, bubblingMouseEvents: false })
           .bindTooltip(tooltip(next))
           .on('click', (event) => onAssetClick(asset.id, event))
           .addTo(layer);
-        marker.bringToFront();
+        if (next.searchMatch || next.selected) marker.setZIndexOffset(1000);
         vehicles.set(asset.id, { circle, marker, visual: next });
         continue;
       }
@@ -130,12 +127,12 @@ export function createMapAssetLayerRenderer({ leaflet, layer, onAssetClick, onCl
       if (previous.radius_meters !== next.radius_meters) existing.circle.setRadius(next.radius_meters);
       if (previous.media_type !== next.media_type || previous.status !== next.status || previous.selected !== next.selected || previous.searchMatch !== next.searchMatch) {
         existing.circle.setStyle(circleStyle(next));
-        existing.marker.setStyle(markerStyle(next));
-        if (next.searchMatch) existing.marker.bringToFront();
+        existing.marker.setIcon(markerIcon(leaflet, next));
+        existing.marker.setZIndexOffset(next.searchMatch || next.selected ? 1000 : 0);
       }
       if (previous.process_code !== next.process_code
         || previous.official_process_code !== next.official_process_code
-        || previous.media_type !== next.media_type) {
+        || previous.media_type !== next.media_type || previous.status !== next.status) {
         existing.circle.setTooltipContent(circleTooltip(next));
         existing.marker.setTooltipContent(tooltip(next));
       }
@@ -147,9 +144,6 @@ export function createMapAssetLayerRenderer({ leaflet, layer, onAssetClick, onCl
       layer.removeLayer(existing.circle);
       layer.removeLayer(existing.marker);
       vehicles.delete(id);
-    }
-    for (const vehicle of vehicles.values()) {
-      if (vehicle.visual.searchMatch) vehicle.marker.bringToFront();
     }
   }
 

@@ -16,7 +16,17 @@ export type MediaStatus =
   | 'vencido'
   | 'cartografia'
   | 'jurídico'
-  | 'vistoria';
+  | 'vistoria'
+  | 'sem processo'
+  | 'permissão de instalação'
+  | 'indeferido/vistoria'
+  | 'arquivado/indeferido'
+  | 'certidão conformidade'
+  | 'análise suspensa'
+  | 'implantado'
+  | 'em andamento'
+  | 'sanado'
+  | 'não sanado';
 
 export type ActivityType = 'cadastro' | 'aprovacao' | 'reprovacao' | 'edicao' | 'remocao';
 export type UserRole = 'admin' | 'analyst' | 'viewer';

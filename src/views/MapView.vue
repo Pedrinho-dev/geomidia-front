@@ -20,7 +20,7 @@
           <MediaTypeFilter v-model="typeFilter" class="md:w-48" />
           <Select v-model="statusFilter">
             <SelectTrigger class="w-full md:w-44" aria-label="Filtrar por status"><SelectValue /></SelectTrigger>
-            <SelectContent>
+            <SelectContent class="max-h-72">
               <SelectItem v-for="option in statusFilterOptions" :key="option.value" :value="option.value">{{ option.title }}</SelectItem>
             </SelectContent>
           </Select>
@@ -43,6 +43,15 @@
     <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_25rem]">
       <div class="relative isolate overflow-hidden rounded-lg border bg-card">
         <div ref="mapElement" class="h-[60dvh] w-full lg:h-full" />
+        <details class="map-status-legend absolute right-3 top-3 z-[900]" @click.stop>
+          <summary>Legenda de situações</summary>
+          <div class="map-status-legend__list">
+            <div v-for="option in STATUS_OPTIONS" :key="option.value" class="map-status-legend__item">
+              <span class="map-status-legend__icon" v-html="statusIconSvg(option.value)" />
+              <span>{{ option.title }}</span>
+            </div>
+          </div>
+        </details>
         <div
           v-if="mapState.error"
           class="absolute inset-x-3 top-3 z-[1000] flex flex-wrap items-center gap-3 rounded-md bg-card px-4 py-3 text-sm shadow-md"
@@ -244,6 +253,7 @@ import {
   X,
 } from '@lucide/vue';
 import L from 'leaflet';
+import { statusIconSvg } from '../utils/status-icons';
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/services/api';
