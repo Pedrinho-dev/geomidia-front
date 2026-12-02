@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { MapAssetSummary, MapCluster } from '../types';
 import { createMapAssetLayerRenderer } from './map-asset-layers';
+import { statusIconSvg } from './status-icons';
+import { STATUS_OPTIONS } from '../domain/rules';
 
 function asset(id: string, changes: Partial<MapAssetSummary> = {}): MapAssetSummary {
   return {
@@ -35,6 +37,8 @@ function fixture() {
       setLatLng: vi.fn(() => result),
       setRadius: vi.fn(() => result),
       setStyle: vi.fn(() => result),
+      setIcon: vi.fn(() => result),
+      setZIndexOffset: vi.fn(() => result),
       setTooltipContent: vi.fn(() => result),
     };
     return result;
@@ -44,8 +48,7 @@ function fixture() {
   const clusters: ReturnType<typeof path>[] = [];
   const leaflet = {
     circle: vi.fn(() => { const item = path(); circles.push(item); return item; }),
-    circleMarker: vi.fn(() => { const item = path(); markers.push(item); return item; }),
-    marker: vi.fn(() => { const item = path(); clusters.push(item); return item; }),
+    marker: vi.fn((_pos: unknown, opts: { icon: { className?: string } }) => { const item = path(); (opts.icon.className?.startsWith('map-cluster') ? clusters : markers).push(item); return item; }),
     divIcon: vi.fn((options: { html: string }) => options),
   };
   const onAssetClick = vi.fn();
@@ -65,7 +68,7 @@ describe('layers incrementais dos veículos no Mapa', () => {
     view.renderer.render([asset('a'), asset('b')], [], false, null);
     view.renderer.render([asset('a'), asset('b')], [], false, null);
     expect(view.leaflet.circle).toHaveBeenCalledTimes(2);
-    expect(view.leaflet.circleMarker).toHaveBeenCalledTimes(2);
+    expect(view.leaflet.marker).toHaveBeenCalledTimes(2);
     expect(view.group.clearLayers).not.toHaveBeenCalled();
     expect(view.group.removeLayer).not.toHaveBeenCalled();
     expect(view.circles[0].setStyle).not.toHaveBeenCalled();
@@ -77,7 +80,7 @@ describe('layers incrementais dos veículos no Mapa', () => {
     view.renderer.render([asset('a'), asset('b')], [], false, null);
     view.renderer.render([asset('b'), asset('c')], [], false, null);
     expect(view.leaflet.circle).toHaveBeenCalledTimes(3);
-    expect(view.leaflet.circleMarker).toHaveBeenCalledTimes(3);
+    expect(view.leaflet.marker).toHaveBeenCalledTimes(3);
     expect(view.group.removeLayer).toHaveBeenCalledTimes(2);
     expect(view.group.removeLayer).toHaveBeenCalledWith(view.circles[0]);
     expect(view.group.removeLayer).toHaveBeenCalledWith(view.markers[0]);
@@ -99,7 +102,7 @@ describe('layers incrementais dos veículos no Mapa', () => {
     expect(view.markers[0].setTooltipContent).toHaveBeenCalledWith(expect.stringContaining('OFICIAL-1'));
     expect(view.circles[1].setLatLng).not.toHaveBeenCalled();
     expect(view.circles[1].setRadius).not.toHaveBeenCalled();
-    expect(view.markers[1].setStyle).not.toHaveBeenCalled();
+    expect(view.markers[1].setIcon).not.toHaveBeenCalled();
     expect(view.leaflet.circle).toHaveBeenCalledTimes(2);
   });
 
@@ -120,7 +123,7 @@ describe('layers incrementais dos veículos no Mapa', () => {
     expect(view.circles[0].setRadius).toHaveBeenCalledWith(1000);
     expect(view.circles[0].setLatLng).not.toHaveBeenCalled();
     expect(view.markers[0].setLatLng).not.toHaveBeenCalled();
-    expect(view.markers[0].setStyle).not.toHaveBeenCalled();
+    expect(view.markers[0].setIcon).not.toHaveBeenCalled();
   });
 
   it('altera somente os estilos da seleção e mantém os handlers de clique', () => {
@@ -131,11 +134,11 @@ describe('layers incrementais dos veículos no Mapa', () => {
     expect(view.onAssetClick).toHaveBeenCalledWith('a', event);
     view.renderer.render([asset('a'), asset('b')], [], false, 'a');
     expect(view.circles[0].setStyle).toHaveBeenCalledWith(expect.objectContaining({ color: '#b42318', radius: 80 }));
-    expect(view.markers[0].setStyle).toHaveBeenCalledWith(expect.objectContaining({ radius: 9 }));
+    expect(view.markers[0].setIcon).toHaveBeenCalledWith(expect.objectContaining({ className: expect.stringContaining('map-status-icon--selected') }));
     expect(view.circles[1].setStyle).not.toHaveBeenCalled();
     view.renderer.render([asset('a'), asset('b')], [], false, 'b');
-    expect(view.markers[0].setStyle).toHaveBeenLastCalledWith(expect.objectContaining({ radius: 7 }));
-    expect(view.markers[1].setStyle).toHaveBeenCalledWith(expect.objectContaining({ radius: 9 }));
+    expect(view.markers[0].setIcon).toHaveBeenLastCalledWith(expect.objectContaining({ className: 'map-status-icon' }));
+    expect(view.markers[1].setIcon).toHaveBeenCalledWith(expect.objectContaining({ className: expect.stringContaining('map-status-icon--selected') }));
     expect(view.leaflet.circle).toHaveBeenCalledTimes(2);
   });
 
@@ -145,7 +148,7 @@ describe('layers incrementais dos veículos no Mapa', () => {
     const event = {} as L.LeafletMouseEvent;
 
     expect(view.leaflet.circle).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ bubblingMouseEvents: false }));
-    expect(view.leaflet.circleMarker).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ bubblingMouseEvents: false }));
+    expect(view.leaflet.marker).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ bubblingMouseEvents: false }));
     view.markers[0].handlers.get('click')?.(event);
     view.circles[0].handlers.get('click')?.(event);
     expect(view.onAssetClick.mock.calls).toEqual([['a', event], ['a', event]]);
@@ -154,10 +157,10 @@ describe('layers incrementais dos veículos no Mapa', () => {
   it('destaca correspondências e remove o destaque quando a busca é refinada', () => {
     const view = fixture();
     view.renderer.render([asset('a', { search_match: true }), asset('b')], [], false, null);
-    expect(view.leaflet.circleMarker).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ radius: 11, color: '#b42318' }));
+    expect(view.leaflet.marker).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ icon: expect.objectContaining({ className: expect.stringContaining('map-status-icon--match') }) }));
     view.renderer.render([asset('a'), asset('b', { search_match: true })], [], false, null);
-    expect(view.markers[0].setStyle).toHaveBeenCalledWith(expect.objectContaining({ radius: 7 }));
-    expect(view.markers[1].setStyle).toHaveBeenCalledWith(expect.objectContaining({ radius: 11, color: '#b42318' }));
+    expect(view.markers[0].setIcon).toHaveBeenCalledWith(expect.objectContaining({ className: 'map-status-icon' }));
+    expect(view.markers[1].setIcon).toHaveBeenCalledWith(expect.objectContaining({ className: expect.stringContaining('map-status-icon--match') }));
   });
 
   it('reconstrói clusters somente quando a coleção muda e volta aos veículos individuais', () => {
@@ -171,10 +174,37 @@ describe('layers incrementais dos veículos no Mapa', () => {
     view.clusters[0].handlers.get('click')?.(event);
     expect(view.onClusterClick).toHaveBeenCalledWith(clusters[0], event);
     view.renderer.render([], clusters, true, 'a');
-    expect(view.leaflet.marker).toHaveBeenCalledTimes(1);
+    expect(view.leaflet.marker).toHaveBeenCalledTimes(2);
     view.renderer.render([asset('b')], [], false, null);
     expect(view.group.clearLayers).toHaveBeenCalledTimes(2);
     expect(view.leaflet.circle).toHaveBeenCalledTimes(2);
     expect(view.layers.has(view.circles[1])).toBe(true);
+  });
+});
+
+describe('marcadores de situação', () => {
+  it('oferece um ícone para cada situação, incluindo os novos status', () => {
+    expect(STATUS_OPTIONS).toHaveLength(19);
+    for (const option of STATUS_OPTIONS) expect(statusIconSvg(option.value)).toContain('<svg');
+    expect(statusIconSvg('análise')).not.toEqual(statusIconSvg('aprovado'));
+    expect(statusIconSvg('irregular')).not.toEqual(statusIconSvg('sem processo'));
+  });
+
+  it('atualiza o ícone e a descrição quando o status muda, preservando o marcador', () => {
+    const layer = { clearLayers: vi.fn(), removeLayer: vi.fn() };
+    const item = () => {
+      const obj = { on: vi.fn(), bindTooltip: vi.fn(), addTo: vi.fn(), bringToBack: vi.fn(), setLatLng: vi.fn(), setRadius: vi.fn(), setStyle: vi.fn(), setIcon: vi.fn(), setZIndexOffset: vi.fn(), setTooltipContent: vi.fn() };
+      obj.on.mockReturnValue(obj); obj.bindTooltip.mockReturnValue(obj); obj.addTo.mockReturnValue(obj);
+      return obj;
+    };
+    const circle = item(); const marker = item();
+    const leaflet = { circle: vi.fn(() => circle), marker: vi.fn(() => marker), divIcon: vi.fn((x) => x) };
+    const renderer = createMapAssetLayerRenderer({ leaflet: leaflet as unknown as typeof L, layer: layer as unknown as L.LayerGroup, onAssetClick: vi.fn(), onClusterClick: vi.fn() });
+    const asset = { id: '1', latitude: -20, longitude: -54, radius_meters: 80, media_type: 'outdoor', status: 'análise', process_code: '123' } as MapAssetSummary;
+    renderer.render([asset], [], false, null);
+    renderer.render([{ ...asset, status: 'aprovado' }], [], false, null);
+    expect(leaflet.marker).toHaveBeenCalledTimes(1);
+    expect(marker.setIcon).toHaveBeenCalledWith(expect.objectContaining({ html: statusIconSvg('aprovado') }));
+    expect(marker.setTooltipContent).toHaveBeenCalledWith(expect.stringContaining('Autorizado'));
   });
 });

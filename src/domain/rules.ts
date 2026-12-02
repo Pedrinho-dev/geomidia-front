@@ -29,7 +29,7 @@ export function mediaTypeOptionsFromRules(rules: MediaRule[]): Array<{ title: st
 
 export const STATUS_OPTIONS: Array<{ title: string; value: MediaStatus }> = [
   { title: 'Novos Processos', value: 'novos processos' },
-  { title: 'Aprovado', value: 'aprovado' },
+  { title: 'Autorizado', value: 'aprovado' },
   { title: 'Irregular', value: 'irregular' },
   { title: 'Análise', value: 'análise' },
   { title: 'Exigência', value: 'exigência' },
@@ -37,6 +37,16 @@ export const STATUS_OPTIONS: Array<{ title: string; value: MediaStatus }> = [
   { title: 'Cartografia', value: 'cartografia' },
   { title: 'Jurídico', value: 'jurídico' },
   { title: 'Vistoria', value: 'vistoria' },
+  { title: 'Sem processo', value: 'sem processo' },
+  { title: 'Permissão de instalação', value: 'permissão de instalação' },
+  { title: 'Indeferido/Vistoria', value: 'indeferido/vistoria' },
+  { title: 'Arquivado/Indeferido', value: 'arquivado/indeferido' },
+  { title: 'Certidão conformidade', value: 'certidão conformidade' },
+  { title: 'Análise suspensa', value: 'análise suspensa' },
+  { title: 'Implantado', value: 'implantado' },
+  { title: 'Em andamento', value: 'em andamento' },
+  { title: 'Sanado', value: 'sanado' },
+  { title: 'Não sanado', value: 'não sanado' },
 ];
 
 export const DECISION_STATUS_OPTIONS = STATUS_OPTIONS.filter((option) => option.value !== 'novos processos');
